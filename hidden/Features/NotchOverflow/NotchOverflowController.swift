@@ -298,6 +298,15 @@ class NotchOverflowController: NSObject {
     }
   }
 
+  /// The item windows in a fixed order, so two snapshots compare equal when
+  /// nothing moved. The window server does not promise an order.
+  static func statusWindowSnapshot() -> [StatusWindow] {
+    statusWindows().sorted {
+      ($0.frame.minX, $0.frame.minY, $0.frame.width, $0.frame.height, $0.isOnScreen ? 1 : 0)
+        < ($1.frame.minX, $1.frame.minY, $1.frame.width, $1.frame.height, $1.isOnScreen ? 1 : 0)
+    }
+  }
+
   // NSScreen frames start at the primary display's bottom-left; Accessibility
   // and the window server start at its top-left.
   private static func displayFrames() -> [CGRect] {

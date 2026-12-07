@@ -93,6 +93,9 @@ class StatusBarController: MenuBarItemProvider {
     var presentingOverride: Bool?
     // True while the arrow's context menu is up.
     private var isShowingOwnMenu = false
+    // True from the expand until the notch list opens, so a second click on
+    // "Show Notch Items" does not start a second wait.
+    private var isWaitingForNotchItems = false
 
     // Presentation mode is on: the reveal gestures and the arrivals question stay
     // quiet, since the room sees the screen.
@@ -764,20 +767,31 @@ class StatusBarController: MenuBarItemProvider {
 
     @objc func showNotchOverflow() {
         guard notchOverflowController.ensureAccessibility() else { return }
-        // Collapsed, every hidden icon is parked off screen: none would be
-        // listed, and a parked icon's own menu opens off screen. Expand first
-        // and list once the icons are back. They settled 125 to 136 ms after
-        // the expand on macOS 26.6; an icon still moving at 0.3 s is left out.
-        let settle: TimeInterval = isCollapsed ? 0.3 : 0
-        if isCollapsed {
-            menuBarEngine.userChangedBar()
-            expandMenubar(userInitiated: true)
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + settle) { [weak self] in
+        guard !isWaitingForNotchItems else { return }
+        let showList = { [weak self] in
             guard let self else { return }
             self.isShowingOwnMenu = true
             defer { self.isShowingOwnMenu = false }
             self.notchOverflowController.showOverflowMenuFromSeparator(near: self.btnExpandCollapse)
+        }
+        guard isCollapsed else {
+            DispatchQueue.main.async(execute: showList)
+            return
+        }
+        // Collapsed, every hidden icon is parked off screen: none would be
+        // listed, and a parked icon's own menu opens off screen. Expand first
+        // and list once the item windows stop moving, for at most 1 s; an icon
+        // read mid-slide would be left out.
+        isWaitingForNotchItems = true
+        let baseline = NotchOverflowController.statusWindowSnapshot()
+        menuBarEngine.userChangedBar()
+        expandMenubar(userInitiated: true)
+        FrameStabilityPoller(
+            sample: NotchOverflowController.statusWindowSnapshot,
+            after: { delay, step in DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: step) }
+        ).run(from: baseline) { [weak self] _ in
+            self?.isWaitingForNotchItems = false
+            showList()
         }
     }
     
