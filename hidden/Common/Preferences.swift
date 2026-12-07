@@ -328,3 +328,44 @@ enum Preferences {
         }
     }
 }
+
+#if HIDDENBAR_NATIVE_VISIBILITY
+/// The overrides and the app's recovery record must both belong to this Mac.
+struct HostSpacingPreferences: CompactSpacingStore {
+    private let backupKey = "compactMenuBarSpacingOriginals" as CFString
+
+    var originals: [String: Any]? {
+        guard !AppDefaults.isRunningUnderXCTest else { return nil }
+        return CFPreferencesCopyValue(backupKey, kCFPreferencesCurrentApplication,
+                                      kCFPreferencesCurrentUser, kCFPreferencesCurrentHost) as? [String: Any]
+    }
+
+    func readValues(for keys: [String]) throws -> [String: Any] {
+        try synchronize(kCFPreferencesAnyApplication)
+        let values = CFPreferencesCopyMultiple(keys as CFArray, kCFPreferencesAnyApplication,
+                                               kCFPreferencesCurrentUser, kCFPreferencesCurrentHost)
+        guard let values = values as? [String: Any] else { throw CocoaError(.fileReadUnknown) }
+        return values
+    }
+
+    func saveOriginals(_ values: [String: Any]?) throws {
+        guard !AppDefaults.isRunningUnderXCTest else { throw CocoaError(.fileWriteNoPermission) }
+        CFPreferencesSetValue(backupKey, values as CFDictionary?, kCFPreferencesCurrentApplication,
+                              kCFPreferencesCurrentUser, kCFPreferencesCurrentHost)
+        try synchronize(kCFPreferencesCurrentApplication)
+    }
+
+    func update(_ values: [String: Any], removing keys: [String]) throws {
+        guard !AppDefaults.isRunningUnderXCTest else { throw CocoaError(.fileWriteNoPermission) }
+        CFPreferencesSetMultiple(values as CFDictionary, keys as CFArray, kCFPreferencesAnyApplication,
+                                 kCFPreferencesCurrentUser, kCFPreferencesCurrentHost)
+        try synchronize(kCFPreferencesAnyApplication)
+    }
+
+    private func synchronize(_ domain: CFString) throws {
+        guard CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+    }
+}
+#endif

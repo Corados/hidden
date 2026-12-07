@@ -96,10 +96,13 @@ Tabs in a centered control at the top (Cmd+1 to Cmd+5). A status card at the top
 | Appearance | Fade the arrow when icons are hidden | `stealthExpandIconEnabled` |
 | Advanced | Show this window when Hidden Bar opens | `isShowPreferences` |
 | Advanced | Make room for icons while they are shown: the app turns "regular" while expanded, so the frontmost app's menus give way | `useFullStatusBarOnExpandEnabled` |
+| Advanced (macOS 26, direct) | Use compact spacing for menu bar icons | Current-host global preferences `NSStatusItemSpacing` (8) and `NSStatusItemSelectionPadding` (6) |
 | Advanced | Right-click on the arrow: Show menu (default) or Show always-hidden icons, which moves the menu to Option-right-click | `rightClickAction` (`showMenu`, `showAlwaysHidden`) |
 | Advanced (notch Macs) | Reach icons behind the camera notch | `notchOverflowEnabled` |
 | Advanced (macOS 27, direct) | Pause hiding while macOS shows Now Playing, Focus and similar items: macOS 27 hides these items whenever an app hides icons, so while one shows, Hidden Bar hides nothing | `pauseHidingForUnkeepableItems` |
 | About (direct) | Check for updates automatically, Check for Updates… | Sparkle's `SUEnableAutomaticChecks` |
+
+Compact spacing works with or without a notch. Each app picks up the change the next time it opens. Log out and back in to update the whole menu bar. The switch starts off even if you set the same values yourself. Turning it off restores each previous value (or removes the override if it was absent) wherever the value Hidden Bar wrote is still in place. After upgrading from macOS 26 you can still turn it off.
 
 The General pane scrolls when it is taller than the window (the window stops at 720 pt).
 

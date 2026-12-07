@@ -121,3 +121,148 @@ final class SettingsModelTests: XCTestCase {
         }
     }
 }
+
+/// Contract: compact spacing is opt-in and reversible per key, including after an OS upgrade.
+/// Serves: Advanced Settings and the current-host preference writer.
+/// Mock boundary: an in-memory store stands in for both CFPreferences domains.
+final class CompactSpacingTests: XCTestCase {
+    private let spacing = "NSStatusItemSpacing"
+    private let padding = "NSStatusItemSelectionPadding"
+    private let store = MemoryStore()
+
+    private func model(_ os: Int = 26, _ build: SettingsBuild = .direct) -> CompactSpacing {
+        CompactSpacing(store: store, build: build, osMajorVersion: os)
+    }
+
+    func test_compactSpacing_freshInstall_offRemovesBothOverrides() throws {
+        // Given a Mac with neither override
+        let setting = model()
+        XCTAssertFalse(setting.isApplied)
+        // When compact spacing is enabled
+        try setting.setEnabled(true)
+        XCTAssertTrue(model().isApplied)
+        XCTAssertEqual(store.values as? [String: Int], [spacing: 8, padding: 6])
+        // Then disabling after relaunch removes the overrides and the ownership record
+        try model().setEnabled(false)
+        XCTAssertTrue(store.values.isEmpty)
+        XCTAssertNil(store.originals)
+    }
+
+    func test_compactSpacing_valuesSetByHand_startOffAndComeBack() throws {
+        // Given hand-set overrides, including ones identical to Hidden Bar's
+        for pair in [[12, 10], [8, 6]] {
+            store.values = [spacing: pair[0], padding: pair[1]]
+            let setting = model()
+            XCTAssertFalse(setting.isApplied)
+            // When enabled twice and then disabled
+            try setting.setEnabled(true)
+            try model().setEnabled(true)
+            XCTAssertEqual(store.values as? [String: Int], [spacing: 8, padding: 6])
+            try model().setEnabled(false)
+            // Then the first snapshot wins
+            XCTAssertEqual(store.values as? [String: Int], [spacing: pair[0], padding: pair[1]])
+        }
+    }
+
+    func test_compactSpacing_laterEditsSurvive_untouchedKeysRevert() throws {
+        // Given one pre-existing key
+        store.values = [padding: "10"]
+        try model().setEnabled(true)
+        XCTAssertEqual(store.values[padding] as? Int, 6)
+        // When the user edits spacing and turns the switch off
+        store.values[spacing] = 4
+        try model().setEnabled(false)
+        // Then their new value survives and the original padding type is preserved
+        XCTAssertEqual(store.values[spacing] as? Int, 4)
+        XCTAssertEqual(store.values[padding] as? String, "10")
+
+        // Given another activation, when the user deletes spacing and writes padding as text
+        try model().setEnabled(true)
+        store.values = [padding: "6"]
+        try model().setEnabled(false)
+        // Then neither edit is undone
+        XCTAssertNil(store.values[spacing])
+        XCTAssertEqual(store.values[padding] as? String, "6")
+    }
+
+    func test_compactSpacing_onlyDirectBuildOn26TurnsOn_anUpgradeCanStillUndo() throws {
+        // Given an inactive setting on an unsupported build or OS
+        for setting in [model(15), model(27), model(26, .appStore)] {
+            XCTAssertFalse(setting.isAvailable)
+            // When asked to activate, then no store write occurs
+            try setting.setEnabled(true)
+            XCTAssertNil(store.originals)
+            XCTAssertTrue(store.values.isEmpty)
+        }
+        // Given a direct-build activation on 26
+        XCTAssertTrue(model().isAvailable)
+        try model().setEnabled(true)
+        // When switching builds or upgrading, then only the direct build can undo
+        XCTAssertFalse(model(27, .appStore).isAvailable)
+        try model(27, .appStore).setEnabled(false)
+        XCTAssertTrue(model(27).isApplied)
+        XCTAssertTrue(model(27).isAvailable)
+        try model(27).setEnabled(false)
+        XCTAssertTrue(store.values.isEmpty)
+        XCTAssertFalse(model(27).isAvailable)
+    }
+
+    func test_compactSpacing_failedSaveOrRestore_keepsWhatRecoveryNeeds() throws {
+        // Given an original value and a backup that cannot be saved
+        store.values = [spacing: 12]
+        store.failSave = true
+        // When activation fails, then globals remain untouched
+        XCTAssertThrowsError(try model().setEnabled(true))
+        XCTAssertEqual(store.values as? [String: Int], [spacing: 12])
+        // Given a successful activation and a failed restoration
+        store.failSave = false
+        try model().setEnabled(true)
+        store.failUpdate = true
+        XCTAssertThrowsError(try model().setEnabled(false))
+        XCTAssertTrue(model().isApplied)
+        // When retried, then the original state is recovered
+        store.failUpdate = false
+        try model().setEnabled(false)
+        XCTAssertEqual(store.values as? [String: Int], [spacing: 12])
+    }
+
+    func test_compactSpacing_partialWrite_isRolledBack() {
+        // Given a write that stops after changing spacing
+        store.values = [spacing: 12, padding: 10]
+        store.interruptActivation = true
+        // When activation reports the error
+        XCTAssertThrowsError(try model().setEnabled(true))
+        // Then compensation restores the original state and releases ownership
+        XCTAssertEqual(store.values as? [String: Int], [spacing: 12, padding: 10])
+        XCTAssertNil(store.originals)
+    }
+
+    private final class MemoryStore: CompactSpacingStore {
+        var originals: [String: Any]?
+        var values = [String: Any]()
+        var failSave = false
+        var failUpdate = false
+        var interruptActivation = false
+
+        func readValues(for keys: [String]) throws -> [String: Any] {
+            values.filter { keys.contains($0.key) }
+        }
+
+        func saveOriginals(_ values: [String: Any]?) throws {
+            if failSave { throw CocoaError(.fileWriteNoPermission) }
+            originals = values
+        }
+
+        func update(_ values: [String: Any], removing keys: [String]) throws {
+            XCTAssertNotNil(originals, "Persist the backup before changing either key")
+            if interruptActivation {
+                interruptActivation = false
+                self.values["NSStatusItemSpacing"] = values["NSStatusItemSpacing"]
+                throw CocoaError(.fileWriteUnknown)
+            }
+            if failUpdate { throw CocoaError(.fileWriteNoPermission) }
+            self.values.merge(values) { _, new in new }
+            for key in keys { self.values.removeValue(forKey: key) }
+        }
+    }
+}

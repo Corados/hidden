@@ -38,8 +38,15 @@ final class AdvancedSettingsViewController: SettingsPaneController {
         var rows = [SettingsForm.row("Show this window when Hidden Bar opens".localized, control: showWindow),
                     SettingsForm.row("Make room for icons while they are shown".localized,
                                           caption: "Hides the menus of the app you are using while hidden icons are shown, so more icons fit.".localized,
-                                          control: fullBar),
-                    rightClickRow()]
+                                          control: fullBar)]
+        #if HIDDENBAR_NATIVE_VISIBILITY
+        let spacing = CompactSpacing(store: HostSpacingPreferences(), build: context.build,
+                                     osMajorVersion: context.osMajorVersion)
+        if spacing.isAvailable {
+            rows.append(compactSpacingRow(spacing))
+        }
+        #endif
+        rows.append(rightClickRow())
         // The notch row only where a notch exists and macOS can put icons behind it.
         if context.showsNotchOverflow {
             let notch = boundSwitch(UserDefaults.Key.notchOverflowEnabled, read: { Preferences.notchOverflowEnabled },
@@ -86,6 +93,28 @@ final class AdvancedSettingsViewController: SettingsPaneController {
     }
 
     #if HIDDENBAR_NATIVE_VISIBILITY
+    private func compactSpacingRow(_ spacing: CompactSpacing) -> NSView {
+        let title = "Use compact spacing for menu bar icons".localized
+        let caption = "Each app uses the new spacing the next time it opens. To update the whole menu bar, log out and back in.".localized
+        let control = boundSwitch("compactMenuBarSpacing", read: { spacing.isApplied }) { [weak self] enabled in
+            do {
+                try spacing.setEnabled(enabled)
+            } catch {
+                if let window = self?.view.window {
+                    let alert = NSAlert()
+                    alert.messageText = "Hidden Bar couldn’t update menu bar spacing.".localized
+                    alert.informativeText = error.localizedDescription
+                    alert.beginSheetModal(for: window)
+                }
+            }
+            self?.refreshAll()
+        }
+        control.setAccessibilityLabel(title)
+        control.setAccessibilityHelp(caption)
+        onRefresh { [weak control] in control?.isEnabled = spacing.isAvailable }
+        return SettingsForm.row(title, caption: caption, control: control)
+    }
+
     /// Always available while the App Store settings (or their backup) can be
     /// read, whatever the once-only import answer says.
     private func restoreRow() -> NSView {

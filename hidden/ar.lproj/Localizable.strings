@@ -108,6 +108,9 @@
 "Show this window when Hidden Bar opens" = "إظهار هذه النافذة عند فتح Hidden Bar";
 "Make room for icons while they are shown" = "توفير مساحة للأيقونات أثناء عرضها";
 "Hides the menus of the app you are using while hidden icons are shown, so more icons fit." = "يخفي قوائم التطبيق الذي تستخدمه أثناء عرض الأيقونات المخفية، لتتسع لأيقونات أكثر.";
+"Use compact spacing for menu bar icons" = "تقليل التباعد بين أيقونات شريط القائمة";
+"Each app uses the new spacing the next time it opens. To update the whole menu bar, log out and back in." = "يستخدم كل تطبيق التباعد الجديد في المرة التالية التي تفتحه فيها. لتحديث شريط القائمة بأكمله، سجّل الخروج ثم سجّل الدخول مجددًا.";
+"Hidden Bar couldn’t update menu bar spacing." = "تعذّر على Hidden Bar تحديث التباعد في شريط القائمة.";
 "Reach icons behind the camera notch" = "الوصول إلى الأيقونات خلف شق الكاميرا";
 "Right-click the arrow to list icons the notch covers." = "انقر بالزر الأيمن على السهم لعرض قائمة الأيقونات التي يغطيها الشق.";
 "Pause hiding while macOS shows Now Playing, Focus and similar items" = "إيقاف الإخفاء مؤقتًا أثناء إظهار macOS لـ “قيد التشغيل الآن” و“التركيز” وعناصر مشابهة";

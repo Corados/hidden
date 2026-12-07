@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- The direct build on macOS 26 can fit more icons in the menu bar. Turn on “Use compact spacing for menu bar icons” in Settings › Advanced. Reopen apps to see the change, or log out and back in to update the whole bar.
 - Brazilian Portuguese (pt-BR) translation: every string, the app menu, and the Settings › General › "App language" list, where it shows as "português (Brasil)".
 
 ## v1.13.4 (2026-11-23)

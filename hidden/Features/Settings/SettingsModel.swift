@@ -141,3 +141,58 @@ enum AutoHideChoice: Equatable {
         }
     }
 }
+
+protocol CompactSpacingStore {
+    var originals: [String: Any]? { get }
+    func readValues(for keys: [String]) throws -> [String: Any]
+    func saveOriginals(_ values: [String: Any]?) throws
+    func update(_ values: [String: Any], removing keys: [String]) throws
+}
+
+struct CompactSpacing {
+    let store: CompactSpacingStore
+    let build: SettingsBuild
+    let osMajorVersion: Int
+
+    private static let compact = ["NSStatusItemSpacing": 8, "NSStatusItemSelectionPadding": 6]
+
+    // Even an empty snapshot means we own the change: both keys were absent.
+    var isApplied: Bool { build == .direct && store.originals != nil }
+    var isAvailable: Bool { build == .direct && (osMajorVersion == 26 || isApplied) }
+
+    func setEnabled(_ enabled: Bool) throws {
+        guard build == .direct else { return }
+        if enabled {
+            guard osMajorVersion == 26, store.originals == nil else { return }
+            let originals = try store.readValues(for: Array(Self.compact.keys))
+            try store.saveOriginals(originals)
+            do {
+                try store.update(Self.compact, removing: [])
+            } catch {
+                // A failed sync can leave part of the change in place.
+                try restore(originals)
+                throw error
+            }
+        } else if let originals = store.originals {
+            try restore(originals)
+        }
+    }
+
+    private func restore(_ originals: [String: Any]) throws {
+        let current = try store.readValues(for: Array(Self.compact.keys))
+        var replacements = [String: Any]()
+        var removals = [String]()
+        for (key, value) in Self.compact {
+            guard let number = current[key] as? NSNumber,
+                  CFGetTypeID(number) == CFNumberGetTypeID(),
+                  !CFNumberIsFloatType(number), number == NSNumber(value: value) else { continue }
+            if let original = originals[key] {
+                replacements[key] = original
+            } else {
+                removals.append(key)
+            }
+        }
+        try store.update(replacements, removing: removals)
+        try store.saveOriginals(nil)
+    }
+}
