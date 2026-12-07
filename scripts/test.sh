@@ -90,6 +90,7 @@ tests_for_source() { # tests_for_source STEM : print test file paths, nothing wh
     NotchOverflowController)
       echo HiddenTests/NotchOverflowPreferencesTests.swift
       echo HiddenTests/NotchOverflowEnumerationTests.swift
+      echo HiddenTests/MenuBarExtraStateTests.swift
       echo HiddenTests/NotchOverflowMenuBuilderTests.swift
       echo HiddenTests/NotchGeometryTests.swift
       return ;;

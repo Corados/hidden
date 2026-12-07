@@ -24,6 +24,7 @@
 		08C20FE223AB452C0035D978 /* AboutViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08C20FE123AB452C0035D978 /* AboutViewController.swift */; };
 		09B2F44606065391084C0231 /* NativeVisibilityBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0070AA937997995EA799D01A /* NativeVisibilityBridge.swift */; };
 		0BDB4054A4822D299F534B34 /* AppearanceSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FBC806D51AA2E70183A5308 /* AppearanceSettingsViewController.swift */; };
+		7A1F0C2E9B4D4E6FA3C5D803 /* MenuBarExtraStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1F0C2E9B4D4E6FA3C5D804 /* MenuBarExtraStateTests.swift */; };
 		7A1F0C2E9B4D4E6FA3C5D801 /* NotchOverflowEnumerationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1F0C2E9B4D4E6FA3C5D802 /* NotchOverflowEnumerationTests.swift */; };
 		0C57EC38D13980EBF7C9BBDA /* NotchOverflowMenuBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3BF69BE15B7DE0272612470 /* NotchOverflowMenuBuilderTests.swift */; };
 		0FA07C7FF3319D072E4017DF /* SettingsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A559ED44CB2BAC9DAE646EE7 /* SettingsModel.swift */; };
@@ -389,6 +390,7 @@
 		D1484680F97D4EF3661639C5 /* HBNativeVisibilityShim.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HBNativeVisibilityShim.m; sourceTree = "<group>"; };
 		D6ADE3469AF423889AF6484D /* SettingsForm.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsForm.swift; sourceTree = "<group>"; };
 		DEFBDF50E5A67397D95D1946 /* UpdateController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UpdateController.swift; sourceTree = "<group>"; };
+		7A1F0C2E9B4D4E6FA3C5D804 /* MenuBarExtraStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MenuBarExtraStateTests.swift; sourceTree = "<group>"; };
 		7A1F0C2E9B4D4E6FA3C5D802 /* NotchOverflowEnumerationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotchOverflowEnumerationTests.swift; sourceTree = "<group>"; };
 		E3BF69BE15B7DE0272612470 /* NotchOverflowMenuBuilderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotchOverflowMenuBuilderTests.swift; sourceTree = "<group>"; };
 		F013C3E5499B4EA7B816F7A8 /* AutoStartTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoStartTests.swift; sourceTree = "<group>"; };
@@ -616,6 +618,7 @@
 				9B44EDBC1C09AEF89C472D74 /* NotchGeometryTests.swift */,
 				6B6D80CB37CBB7622AC8455D /* MenuBarExtraClassifierTests.swift */,
 				ACE30458A6074188B93CD466 /* MenuBarLayoutResolverTests.swift */,
+				7A1F0C2E9B4D4E6FA3C5D804 /* MenuBarExtraStateTests.swift */,
 				7A1F0C2E9B4D4E6FA3C5D802 /* NotchOverflowEnumerationTests.swift */,
 				E3BF69BE15B7DE0272612470 /* NotchOverflowMenuBuilderTests.swift */,
 				06495EE4F823D325A44A357C /* NotchOverflowPreferencesTests.swift */,
@@ -1126,6 +1129,7 @@
 				1A6C9D316FF97AF473765572 /* NotchGeometryTests.swift in Sources */,
 				8557996B406181A91CBF5917 /* MenuBarExtraClassifierTests.swift in Sources */,
 				73B9E6554B24487EA995C7C3 /* MenuBarLayoutResolverTests.swift in Sources */,
+				7A1F0C2E9B4D4E6FA3C5D803 /* MenuBarExtraStateTests.swift in Sources */,
 				7A1F0C2E9B4D4E6FA3C5D801 /* NotchOverflowEnumerationTests.swift in Sources */,
 				0C57EC38D13980EBF7C9BBDA /* NotchOverflowMenuBuilderTests.swift in Sources */,
 				70F996B8AD634F42175AE89C /* NotchOverflowPreferencesTests.swift in Sources */,

@@ -763,7 +763,22 @@ class StatusBarController: MenuBarItemProvider {
     }
 
     @objc func showNotchOverflow() {
-        notchOverflowController.showOverflowMenuFromSeparator(near: btnExpandCollapse)
+        guard notchOverflowController.ensureAccessibility() else { return }
+        // Collapsed, every hidden icon is parked off screen: none would be
+        // listed, and a parked icon's own menu opens off screen. Expand first
+        // and list once the icons are back. They settled 125 to 136 ms after
+        // the expand on macOS 26.6; an icon still moving at 0.3 s is left out.
+        let settle: TimeInterval = isCollapsed ? 0.3 : 0
+        if isCollapsed {
+            menuBarEngine.userChangedBar()
+            expandMenubar(userInitiated: true)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + settle) { [weak self] in
+            guard let self else { return }
+            self.isShowingOwnMenu = true
+            defer { self.isShowingOwnMenu = false }
+            self.notchOverflowController.showOverflowMenuFromSeparator(near: self.btnExpandCollapse)
+        }
     }
     
     @objc func toggleAutoHide() {
@@ -978,6 +993,9 @@ extension StatusBarController {
         case "show-everything":
             // What the arrow menu's "Show Everything" runs.
             showEverything()
+        case "show-notch-items":
+            // What the arrow menu's "Show Notch Items" runs.
+            showNotchOverflow()
         case "click-clock":
             debugClickClock(pressingWithAX: argument == "ax")
         case "present":
