@@ -228,18 +228,45 @@ class NotchOverflowController: NSObject {
 
   // MARK: - AX Enumeration
 
-  private func getAllMenuBarExtras() -> [MenuBarExtraInfo] {
-    var results: [MenuBarExtraInfo] = []
-    let myPID = ProcessInfo.processInfo.processIdentifier
+  // Long enough for an app that is only busy, short enough that one which
+  // never answers does not hold the menu back. Without it each such app costs
+  // the default timeout (1.5 s, measured on macOS 26.6).
+  private static let messagingTimeout: Float = 0.5
 
-    for app in NSWorkspace.shared.runningApplications {
-      if app.processIdentifier == myPID { continue }
+  // Each app is its own Accessibility round-trip, so all are asked at once, as
+  // AccessibilityMenuBarInventory does. Asked one after another, the menu
+  // waited for the sum of every app's latency with the app frozen meanwhile:
+  // 14 s on a session where about ten helper processes never answer. Results
+  // keep the running-app order.
+  static func collectExtras<Extra>(count: Int, read: (Int) -> [Extra]) -> [Extra] {
+    var results = [[Extra]](repeating: [], count: count)
+    let lock = NSLock()
+    DispatchQueue.concurrentPerform(iterations: count) { index in
+      let extras = read(index)
+      lock.lock()
+      results[index] = extras
+      lock.unlock()
+    }
+    return results.flatMap { $0 }
+  }
+
+  private func getAllMenuBarExtras() -> [MenuBarExtraInfo] {
+    let myPID = ProcessInfo.processInfo.processIdentifier
+    let apps = NSWorkspace.shared.runningApplications.filter {
+      $0.processIdentifier != myPID
+        && AccessibilityMenuBarInventory.mayOwnStatusItems(bundleURL: $0.bundleURL, bundleIdentifier: $0.bundleIdentifier)
+    }
+
+    return Self.collectExtras(count: apps.count) { index in
+      let app = apps[index]
+      var results: [MenuBarExtraInfo] = []
 
       let axApp = AXUIElementCreateApplication(app.processIdentifier)
+      AXUIElementSetMessagingTimeout(axApp, Self.messagingTimeout)
       var extrasRef: AnyObject?
       let err = AXUIElementCopyAttributeValue(
         axApp, "AXExtrasMenuBar" as CFString, &extrasRef)
-      guard err == .success else { continue }
+      guard err == .success else { return results }
 
       var childrenRef: AnyObject?
       let childErr = AXUIElementCopyAttributeValue(
@@ -247,7 +274,7 @@ class NotchOverflowController: NSObject {
         kAXChildrenAttribute as CFString, &childrenRef)
       guard childErr == .success,
         let children = childrenRef as? [AXUIElement]
-      else { continue }
+      else { return results }
 
       for child in children {
         var titleRef: AnyObject?
@@ -273,8 +300,8 @@ class NotchOverflowController: NSObject {
           size: size
         ))
       }
+      return results
     }
-    return results
   }
 
 }
