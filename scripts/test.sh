@@ -80,7 +80,7 @@ select_file() { # select_file TESTFILE : print "Target/Class" selectors for it
 # Source stem -> test files. Convention first (Foo.swift -> FooTests.swift in either
 # test dir); the engine and notch files are named differently from their tests.
 tests_for_source() { # tests_for_source STEM : print test file paths, nothing when unknown
-  local stem=$1 d f found=0
+  local stem=$1 d f
   case "$stem" in
     MenuBarEngine|MenuBarEngineFactory|NativeVisibilityEngine|NativeVisibilityBridge|LegacyLengthEngine|AccessibilityMenuBarInventory|MenuBarLayout)
       echo HiddenBarTests/MenuBarEngineTests.swift
@@ -97,7 +97,7 @@ tests_for_source() { # tests_for_source STEM : print test file paths, nothing wh
   esac
   for d in $TEST_DIRS; do
     f="$d/${stem}Tests.swift"
-    [ -f "$f" ] && { echo "$f"; found=1; }
+    [ -f "$f" ] && echo "$f"
   done
   return 0
 }
@@ -120,7 +120,7 @@ if [ "$CHANGED" = 1 ]; then
           t=$(tests_for_source "$stem")
           if [ -z "$t" ]; then unsure="no test mapped for $f"; break; fi
           for tf in $t; do selectors="$selectors"$'\n'"$(select_file "$tf")"; done ;;
-        *.md|docs/*|img/*|LICENSE|PRIVACY_POLICY.md|.gitignore) ;; # no code, no test impact
+        *.md|docs/*|img/*|LICENSE|.gitignore) ;; # no code, no test impact
         *) unsure="$f can change any test (project, plist, script or unmapped source)"; break ;;
       esac
     done
